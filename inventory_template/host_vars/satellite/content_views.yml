@@ -475,7 +475,10 @@ content_views:
           - name: desktop-backgrounds*
           - name: xfce*
           - name: kde*
-          - name: alsa-*
+          - name: alsa-utils
+          - name: alsa-plugins-*
+          - name: alsa-ucm
+          - name: alsa-topology
           - name: pulseaudio*
           - name: pipewire*
           - name: cups
@@ -549,7 +552,10 @@ content_views:
           - name: desktop-backgrounds*
           - name: xfce*
           - name: kde*
-          - name: alsa-*
+          - name: alsa-utils
+          - name: alsa-plugins-*
+          - name: alsa-ucm
+          - name: alsa-topology
           - name: pulseaudio*
           - name: pipewire*
           - name: cups
@@ -642,7 +648,10 @@ content_views:
           - name: desktop-backgrounds*
           - name: xfce*
           - name: kde*
-          - name: alsa-*
+          - name: alsa-utils
+          - name: alsa-plugins-*
+          - name: alsa-ucm
+          - name: alsa-topology
           - name: pulseaudio*
           - name: pipewire*
           - name: cups
@@ -717,7 +726,10 @@ content_views:
           - name: desktop-backgrounds*
           - name: xfce*
           - name: kde*
-          - name: alsa-*
+          - name: alsa-utils
+          - name: alsa-plugins-*
+          - name: alsa-ucm
+          - name: alsa-topology
           - name: pulseaudio*
           - name: pipewire*
           - name: cups
@@ -778,7 +790,10 @@ content_views:
           - name: desktop-backgrounds*
           - name: xfce*
           - name: kde*
-          - name: alsa-*
+          - name: alsa-utils
+          - name: alsa-plugins-*
+          - name: alsa-ucm
+          - name: alsa-topology
           - name: pulseaudio*
           - name: pipewire*
           - name: cups
@@ -861,7 +876,10 @@ content_views:
           - name: desktop-backgrounds*
           - name: xfce*
           - name: kde*
-          - name: alsa-*
+          - name: alsa-utils
+          - name: alsa-plugins-*
+          - name: alsa-ucm
+          - name: alsa-topology
           - name: pulseaudio*
           - name: pipewire*
           - name: cups
@@ -958,7 +976,10 @@ content_views:
           - name: desktop-backgrounds*
           - name: xfce*
           - name: kde*
-          - name: alsa-*
+          - name: alsa-utils
+          - name: alsa-plugins-*
+          - name: alsa-ucm
+          - name: alsa-topology
           - name: pulseaudio*
           - name: pipewire*
           - name: cups
@@ -1039,7 +1060,10 @@ content_views:
           - name: desktop-backgrounds*
           - name: xfce*
           - name: kde*
-          - name: alsa-*
+          - name: alsa-utils
+          - name: alsa-plugins-*
+          - name: alsa-ucm
+          - name: alsa-topology
           - name: pulseaudio*
           - name: pipewire*
           - name: cups
