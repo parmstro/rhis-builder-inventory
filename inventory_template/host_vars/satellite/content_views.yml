@@ -478,7 +478,10 @@ content_views:
           - name: alsa-*
           - name: pulseaudio*
           - name: pipewire*
-          - name: cups*
+          - name: cups
+          - name: cups-client
+          - name: cups-filesystem
+          - name: cups-filters
           - name: sane-backends*
           - name: firefox
           - name: chromium*
@@ -549,7 +552,10 @@ content_views:
           - name: alsa-*
           - name: pulseaudio*
           - name: pipewire*
-          - name: cups*
+          - name: cups
+          - name: cups-client
+          - name: cups-filesystem
+          - name: cups-filters
           - name: sane-backends*
           - name: firefox
           - name: chromium*
@@ -639,7 +645,10 @@ content_views:
           - name: alsa-*
           - name: pulseaudio*
           - name: pipewire*
-          - name: cups*
+          - name: cups
+          - name: cups-client
+          - name: cups-filesystem
+          - name: cups-filters
           - name: sane-backends*
           - name: firefox
           - name: chromium*
@@ -711,7 +720,10 @@ content_views:
           - name: alsa-*
           - name: pulseaudio*
           - name: pipewire*
-          - name: cups*
+          - name: cups
+          - name: cups-client
+          - name: cups-filesystem
+          - name: cups-filters
           - name: sane-backends*
           - name: firefox
           - name: chromium*
@@ -769,7 +781,10 @@ content_views:
           - name: alsa-*
           - name: pulseaudio*
           - name: pipewire*
-          - name: cups*
+          - name: cups
+          - name: cups-client
+          - name: cups-filesystem
+          - name: cups-filters
           - name: sane-backends*
           - name: firefox
           - name: chromium*
@@ -849,7 +864,10 @@ content_views:
           - name: alsa-*
           - name: pulseaudio*
           - name: pipewire*
-          - name: cups*
+          - name: cups
+          - name: cups-client
+          - name: cups-filesystem
+          - name: cups-filters
           - name: sane-backends*
           - name: firefox
           - name: chromium*
@@ -943,7 +961,10 @@ content_views:
           - name: alsa-*
           - name: pulseaudio*
           - name: pipewire*
-          - name: cups*
+          - name: cups
+          - name: cups-client
+          - name: cups-filesystem
+          - name: cups-filters
           - name: sane-backends*
           - name: firefox
           - name: chromium*
@@ -1021,7 +1042,10 @@ content_views:
           - name: alsa-*
           - name: pulseaudio*
           - name: pipewire*
-          - name: cups*
+          - name: cups
+          - name: cups-client
+          - name: cups-filesystem
+          - name: cups-filters
           - name: sane-backends*
           - name: firefox
           - name: chromium*
