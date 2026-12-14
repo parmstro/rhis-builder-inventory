@@ -1,0 +1,27 @@
+---
+# Satellite webhooks
+# These fire on specific Satellite events and POST to the target URL.
+#
+# Available events (common Katello events):
+#   actions.katello.repository.sync_succeeded
+#   actions.katello.content_view.publish_succeeded
+#   actions.katello.content_view.promote_succeeded
+#
+# The target_url should point to the EDA Controller webhook listener.
+# The EDA rulebook activation listens on the configured port (default 5000).
+
+satellite_webhooks:
+  - name: "EDA_RepoSyncNotification"
+    target_url: "http://{{ groups['aap_eda'][0] | default(groups['aap_gateways'][0]) }}:5000/endpoint"
+    http_method: "POST"
+    http_content_type: "application/json"
+    event: "actions.katello.repository.sync_succeeded"
+    webhook_template: "Webhook Template - Katello"
+    webhook_username: "{{ satellite_webhook_reposyncnotify_username_vault }}"
+    webhook_password: "{{ satellite_webhook_reposyncnotify_password_vault }}"
+    enabled: true
+    verify_ssl: false
+    organizations:
+      - "{{ satellite_organization }}"
+    locations:
+      - "{{ satellite_location }}"

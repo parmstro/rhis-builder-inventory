@@ -1,0 +1,52 @@
+---
+# Errata threshold configuration for content views
+# Used by the MgmtErrataThresholdEvaluation job template.
+#
+# Each entry defines a content view to evaluate and the conditions
+# under which a downstream workflow should be triggered.
+#
+# Parameters per entry:
+#   name              - content view name in Satellite
+#   errata_type       - security, bugfix, enhancement, or all
+#   errata_severity   - Critical, Important, Moderate, Low, or all
+#   errata_threshold  - number of unpublished errata that triggers the workflow
+#   aap_workflow_name - the AAP workflow to launch when threshold is exceeded
+
+errata_check_content_views:
+  - name: "RHEL9_Base"
+    errata_type: "security"
+    errata_severity: "Critical"
+    errata_threshold: 1
+    aap_workflow_name: "SOE_ContentDeliveryPipeline"
+
+  - name: "RHEL9_Base"
+    errata_type: "security"
+    errata_severity: "Important"
+    errata_threshold: 5
+    aap_workflow_name: "SOE_ContentDeliveryPipeline"
+
+  - name: "RHEL9_Base"
+    errata_type: "bugfix"
+    errata_severity: "all"
+    errata_threshold: 20
+    aap_workflow_name: "SOE_ContentDeliveryPipeline"
+
+  - name: "RHEL10_Base"
+    errata_type: "security"
+    errata_severity: "Critical"
+    errata_threshold: 1
+    aap_workflow_name: "SOE_ContentDeliveryPipeline"
+
+  - name: "RHEL10_Base"
+    errata_type: "security"
+    errata_severity: "Important"
+    errata_threshold: 5
+    aap_workflow_name: "SOE_ContentDeliveryPipeline"
+
+  - name: "RHEL10_Base"
+    errata_type: "bugfix"
+    errata_severity: "all"
+    errata_threshold: 20
+    aap_workflow_name: "SOE_ContentDeliveryPipeline"
+
+...

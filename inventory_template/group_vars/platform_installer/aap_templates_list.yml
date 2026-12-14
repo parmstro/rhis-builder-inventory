@@ -12,5 +12,6 @@ aap_job_templates_list:
   - "{{ aap_job_templates_soe_imagebuilder }}"
   - "{{ aap_job_templates_northwind_dev }}"
   - "{{ aap_job_templates_northwind_qa }}"
+  - "{{ aap_job_templates_mgmt }}"
 
 ...

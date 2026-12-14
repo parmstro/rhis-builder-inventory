@@ -1,0 +1,33 @@
+---
+
+# EDA Controller credentials
+# credential_type_id refers to the "Red Hat AAP" credential type in EDA
+# which allows EDA to authenticate to the controller to launch workflows
+eda_credentials:
+  - name: "EDA Controller Token"
+    description: "Token for EDA to launch AAP Controller workflows"
+    credential_type_id: 1
+
+# EDA Projects
+eda_projects:
+  - name: "rhis-builder-day-2-ops"
+    description: "Day 2 operations rulebooks and roles"
+    url: "{{ rhis_builder_day_2_ops_git_url }}"
+    scm_branch: "main"
+
+# EDA Rulebook Activations
+eda_activations:
+  - name: "ErrataThresholdOnRepoSync"
+    description: "Evaluate errata thresholds when Satellite completes a repository sync"
+    project: "rhis-builder-day-2-ops"
+    rulebook: "errata_threshold_webhook.yml"
+    decision_environment: "Default Decision Environment"
+    eda_credential: "EDA Controller Token"
+    restart_policy: "on-failure"
+    enabled: true
+    extra_var:
+      eda_webhook_port: 5000
+      eda_target_workflow: "ErrataThresholdEvaluation"
+      eda_target_organization: "Default"
+
+...

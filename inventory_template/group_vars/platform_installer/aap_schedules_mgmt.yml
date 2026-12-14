@@ -1,0 +1,23 @@
+---
+
+# rrule values are generated using the ansible.controller.schedule_rrule lookup plugin
+# https://console.redhat.com/ansible/automation-hub/repo/published/ansible/controller/content/lookup/schedule_rrule/
+#
+# Frequency (first argument): 'none', 'minute', 'hour', 'day', 'week', 'month'
+# start_date: 'YYYY-MM-DD HH:MM:SS' - when the schedule begins
+# every: int - repeat interval (e.g. every=2 with 'day' runs every 2 days)
+# timezone: string - e.g. 'UTC', 'US/Eastern', 'America/Toronto'
+# end_on: int (number of occurrences) or 'YYYY-MM-DD' (end date) - omit for no end
+# on_days: comma-separated days for 'week' frequency - e.g. 'monday,wednesday,friday'
+# month_day_number: int (1-31) for 'month' frequency - day of month to run
+# on_the: 'first monday', 'last friday', etc. for 'month' frequency
+
+aap_schedules:
+  - name: "DailyRefreshAutomationHubToken"
+    description: "Refresh the Automation Hub token daily to prevent 30-day inactivity expiry"
+    unified_job_template: "MgmtRefreshAutomationHubToken"
+    organization: "Default"
+    rrule: !unsafe "{{ query('ansible.controller.schedule_rrule', 'day', start_date=ansible_date_time.date ~ ' 06:00:00', every=1, timezone='UTC') }}"
+    enabled: true
+
+...

@@ -1,0 +1,29 @@
+---
+# Test validation for management job template and schedule variable files
+#
+# Usage: ansible-playbook --syntax-check -e @inventory_template/vars/test/test_validate_mgmt_templates.yml <playbook>
+#
+# This file provides literal test values for variables referenced in:
+#   - aap_templates_mgmt_jobs.yml (aap_job_templates_mgmt)
+#   - aap_schedules_mgmt.yml (aap_schedules)
+#   - aap_eda_configuration.yml (eda_credentials, eda_projects, eda_activations)
+#
+# Verify:
+#   1. ansible-lint on each variable file passes
+#   2. Variables resolve correctly when loaded with literal overrides below
+#   3. Template list includes the mgmt templates
+
+# Overrides for templated values in the variable files
+_runtime_global_domain_name: "example.ca"
+redhat_automation_hub_token_vault: "test-token-value"
+rhis_builder_day_2_ops_git_url: "https://github.com/example/rhis-builder-day-2-ops.git"
+satellite_organization: "Default Organization"
+satellite_location: "Default Location"
+satellite_webhook_reposyncnotify_username_vault: "test-webhook-user"
+satellite_webhook_reposyncnotify_password_vault: "test-webhook-password"
+errata_check_content_views:
+  - name: "TestCV"
+    errata_type: "security"
+    errata_severity: "Critical"
+    errata_threshold: 5
+    aap_workflow_name: "TestWorkflow"

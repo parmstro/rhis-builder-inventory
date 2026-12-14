@@ -1,0 +1,40 @@
+---
+
+aap_job_templates_mgmt:
+  - name: "MgmtRefreshAutomationHubToken"
+    description: "Refresh the Red Hat Automation Hub token to keep it active"
+    job_type: "run"
+    organization: "Default"
+    inventory: "TheProvisioner"
+    project: "rhis-builder-day-2-ops"
+    execution_environment: "satellite_ee_9"
+    playbook: "run_role.yml"
+    become_enabled: true
+    credentials:
+      - "idm_machine"
+      - "default_vault"
+    variables:
+      role_name: "ah_update_token"
+      client_id: "cloud-services"
+      refresh_token: "{{ redhat_automation_hub_token_vault }}"
+
+  - name: "MgmtErrataThresholdEvaluation"
+    description: "Evaluate unpublished errata against thresholds for configured content views"
+    job_type: "run"
+    organization: "Default"
+    inventory: "TheProvisioner"
+    project: "rhis-builder-day-2-ops"
+    execution_environment: "satellite_ee_9"
+    playbook: "errata_threshold_evaluation.yml"
+    ask_variables_on_launch: true
+    become_enabled: true
+    credentials:
+      - "idm_machine"
+      - "default_vault"
+      - "rhis_{{ _runtime_global_domain_name }}_satellite"
+    variables:
+      satellite_organization: "{{ satellite_organization }}"
+      satellite_validate_certs: true
+      errata_check_content_views: "{{ errata_check_content_views }}"
+
+...

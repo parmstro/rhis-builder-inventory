@@ -9,5 +9,6 @@ aap_workflow_templates_list:
   - "{{ aap_workflow_template_test_vmware_plays_pipeline }}"         # see aap_workflow_test_vmware_plays_pipeline.yml
   - "{{ aap_workflow_template_northwind_dev }}"                      # see aap_workflow_northwind_dev.yml
   - "{{ aap_workflow_template_northwind_qa }}"                       # see aap_workflow_northwind_qa.yml
+  - "{{ aap_workflow_template_errata_threshold }}"                   # see aap_workflow_errata_threshold.yml
 
 ...

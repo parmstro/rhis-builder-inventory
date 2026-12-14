@@ -1,0 +1,26 @@
+---
+# ErrataThresholdEvaluation workflow
+# Triggered by EDA when Satellite completes a repository sync.
+# Evaluates unpublished errata against configured thresholds.
+# If thresholds are exceeded, the errata_threshold_check role
+# launches the specified downstream workflow (e.g. publish/promote pipeline).
+
+aap_workflow_template_errata_threshold:
+  name: "ErrataThresholdEvaluation"
+  description: "Evaluate errata thresholds on repo sync and trigger content pipeline if needed"
+  organization: "Default"
+  state: present
+  workflow_nodes:
+    - identifier: "Evaluate"
+      unified_job_template:
+        name: "MgmtErrataThresholdEvaluation"
+        organization:
+          name: "Default"
+        type: job_template
+      related:
+        success_nodes: []
+        failure_nodes: []
+        always_nodes: []
+        credentials: []
+
+...
