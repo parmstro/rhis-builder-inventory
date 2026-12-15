@@ -1,0 +1,14 @@
+---
+# Satellite webhook templates
+# Custom templates that format the webhook payload.
+# These must be created before the webhooks that reference them.
+# Template files live in inventory_template/templates/ so they can be
+# customized at runtime without rebuilding the container.
+
+satellite_webhook_templates:
+  - name: "EDA Repo Sync JSON"
+    template_file: "{{ inventory_dir }}/templates/eda_repo_sync.erb"
+    organizations:
+      - "{{ satellite_organization }}"
+    locations:
+      - "{{ satellite_location }}"

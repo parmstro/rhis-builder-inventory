@@ -1,0 +1,33 @@
+<%#
+name: EDA Repo Sync JSON
+description: JSON payload for EDA errata threshold evaluation on actions.katello.repository.sync_succeeded.event.foreman
+snippet: false
+model: WebhookTemplate
+-%>
+{
+  "event_type": "actions.katello.repository.sync_succeeded",
+  "repository": {
+    "id": <%= @object.repository_id %>,
+    "name": "<%= @object.repository_name %>",
+    "label": "<%= @object.repository_label %>",
+    "contents_changed": <%= @object.contents_changed %>,
+    "sync_result": "<%= @object.sync_result %>"
+  },
+  "product": {
+    "id": <%= @object.product_id %>,
+    "name": "<%= @object.product_name %>",
+    "label": "<%= @object.product_label %>"
+  },
+  "organization": {
+    "id": <%= @object.organization_id %>,
+    "name": "<%= @object.organization_name %>",
+    "label": "<%= @object.organization_label %>"
+  },
+  "task": {
+    "label": "<%= @object.task.label %>",
+    "started_at": "<%= @object.task.started_at %>",
+    "ended_at": "<%= @object.task.ended_at %>",
+    "result": "<%= @object.task.result %>",
+    "state": "<%= @object.task.state %>"
+  }
+}

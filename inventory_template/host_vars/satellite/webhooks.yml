@@ -16,7 +16,7 @@ satellite_webhooks:
     http_method: "POST"
     http_content_type: "application/json"
     event: "actions.katello.repository.sync_succeeded"
-    webhook_template: "Webhook Template - Katello"
+    webhook_template: "EDA Repo Sync JSON"
     webhook_username: "{{ satellite_webhook_reposyncnotify_username_vault }}"
     webhook_password: "{{ satellite_webhook_reposyncnotify_password_vault }}"
     enabled: true
