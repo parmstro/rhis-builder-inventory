@@ -6,8 +6,8 @@
 # customized at runtime without rebuilding the container.
 
 satellite_webhook_templates:
-  - name: "EDA Repo Sync JSON"
-    template_file: "{{ inventory_dir }}/templates/eda_repo_sync.erb"
+  - name: "rhisbuilder_eda_repo_sync_json"
+    template_file: "templates/eda_repo_sync.erb"
     organizations:
       - "{{ satellite_organization }}"
     locations:
