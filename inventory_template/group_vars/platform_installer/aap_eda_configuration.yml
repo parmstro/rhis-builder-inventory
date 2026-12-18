@@ -1,12 +1,12 @@
 ---
 
 # EDA Controller credentials
-# credential_type_id refers to the "Red Hat AAP" credential type in EDA
-# which allows EDA to authenticate to the controller to launch workflows
+# credential_type is resolved by name against the EDA API
+# "Red Hat Ansible Automation Platform" accepts host + token inputs
 eda_credentials:
   - name: "EDA Controller Token"
     description: "Token for EDA to launch AAP Controller workflows"
-    credential_type_id: 1
+    credential_type: "Red Hat Ansible Automation Platform"
 
 # EDA Projects
 eda_projects:
