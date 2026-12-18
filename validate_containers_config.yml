@@ -1,0 +1,36 @@
+---
+# Configuration for container image validation.
+#
+# Read by: validate_containers.yml (called from update_containers.sh)
+# Separation of config and code — edit this file, not the playbook.
+#
+# Usage:
+#   ansible-playbook validate_containers.yml
+#   ansible-playbook validate_containers.yml -e skip_verify=true
+#   ansible-playbook validate_containers.yml -e config_file=/path/to/config.yml
+
+containers:
+  - name: rhis-provisioner-9-2.5
+    image: "quay.io/parmstro/rhis-provisioner-9-2.5:latest"
+    validate: true
+    local_tag: "localhost/rhis-provisioner-9-2.5:latest"
+
+  - name: rhis-provisioner-10-2.5
+    image: "quay.io/parmstro/rhis-provisioner-10-2.5:latest"
+    validate: true
+    local_tag: "localhost/rhis-provisioner-10-2.5:latest"
+
+  - name: rhis-builder-ui
+    image: "quay.io/parmstro/rhis-builder-ui:latest"
+    validate: false
+    local_tag: "localhost/rhis-builder-ui:latest"
+
+cosign:
+  pub_file: "../rhis-provisioner-container/cosign.pub"
+  # For keyless verification: certificate identity and OIDC issuer.
+  # Leave empty to use regexp wildcard matching (accepts any signer).
+  # Set to specific values to restrict accepted signers.
+  identity: ""
+  oidc_issuer: ""
+  skip_verify: false
+  verify_attestations: true

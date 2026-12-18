@@ -1,0 +1,420 @@
+---
+# Validate and update RHIS container images.
+#
+# Pulls container images from the registry, verifies cosign signatures
+# (key-based or keyless with automatic fallback), checks for SBOM and
+# vulnerability attestations, then tags validated images to localhost.
+#
+# Reads container definitions and cosign settings from validate_containers_config.yml.
+# Containers with validate: false are pulled and tagged without verification.
+#
+# Usage:
+#   ansible-playbook validate_containers.yml
+#   ansible-playbook validate_containers.yml -e skip_verify=true
+#   ansible-playbook validate_containers.yml -e config_file=/path/to/config.yml
+
+- name: Validate and update RHIS containers
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    config_file: "{{ playbook_dir }}/validate_containers_config.yml"
+    skip_verify: false
+    run_user: "{{ lookup('env', 'USER') }}"
+    _reports_dir: "{{ playbook_dir }}/validation-reports"
+
+  tasks:
+
+    # ── Preflight ─────────────────────────────────────────────────────────
+
+    - name: Fail if running user cannot be determined
+      when: run_user == ""
+      ansible.builtin.fail:
+        msg: "Cannot determine running user. The USER environment variable is not set."
+
+    - name: Read configuration
+      ansible.builtin.slurp:
+        src: "{{ config_file }}"
+      register: _config_raw
+
+    - name: Parse configuration
+      ansible.builtin.set_fact:
+        config: "{{ _config_raw.content | b64decode | from_yaml }}"
+
+    - name: Set report timestamp
+      ansible.builtin.set_fact:
+        _timestamp: "{{ now(utc=true).strftime('%Y%m%d-%H%M%S') }}"
+
+    - name: Set container lists
+      ansible.builtin.set_fact:
+        _all_containers: "{{ config.containers }}"
+        _validatable: "{{ config.containers | selectattr('validate', 'eq', true) | list }}"
+
+    - name: Determine if verification should run
+      ansible.builtin.set_fact:
+        _do_verify: >-
+          {{ not (skip_verify | bool or config.cosign.skip_verify | default(false) | bool)
+             and (_validatable | length > 0) }}
+
+    - name: Check cosign is available
+      when: _do_verify | bool
+      ansible.builtin.command:
+        cmd: cosign version
+      register: _cosign_check
+      changed_when: false
+      failed_when: false
+
+    - name: Fail if cosign not available
+      when: _do_verify | bool and (_cosign_check.rc | default(1) != 0)
+      ansible.builtin.fail:
+        msg: >-
+          cosign is not installed or not in PATH. Install cosign to verify
+          container signatures, or use -e skip_verify=true to bypass.
+
+    - name: Check cosign public key exists
+      when: _do_verify | bool
+      ansible.builtin.stat:
+        path: "{{ playbook_dir }}/{{ config.cosign.pub_file }}"
+      register: _pub_stat
+
+    - name: Set verification parameters
+      ansible.builtin.set_fact:
+        _pub_file_exists: "{{ (_pub_stat.stat.exists | default(false)) if _do_verify | bool else false }}"
+        _cosign_pub_file: "{{ playbook_dir }}/{{ config.cosign.pub_file }}"
+        _keyless_identity_arg: >-
+          {%- if config.cosign.identity | default('') != '' -%}
+          --certificate-identity '{{ config.cosign.identity }}'
+          {%- else -%}
+          --certificate-identity-regexp '.*'
+          {%- endif -%}
+        _keyless_issuer_arg: >-
+          {%- if config.cosign.oidc_issuer | default('') != '' -%}
+          --certificate-oidc-issuer '{{ config.cosign.oidc_issuer }}'
+          {%- else -%}
+          --certificate-oidc-issuer-regexp '.*'
+          {%- endif -%}
+
+    - name: Create report directory
+      ansible.builtin.file:
+        path: "{{ _reports_dir }}/validate-{{ _timestamp }}"
+        state: directory
+        owner: "{{ run_user }}"
+        group: "{{ run_user }}"
+        mode: '0755'
+
+    - name: Set report path
+      ansible.builtin.set_fact:
+        _report_path: "{{ _reports_dir }}/validate-{{ _timestamp }}"
+
+    # ── Pull container images ─────────────────────────────────────────────
+
+    - name: Display pull header
+      ansible.builtin.pause:
+        seconds: 0
+        prompt: |
+
+          ══════════════════════════════════════════════════════════════════════
+            Pulling Container Images
+          ══════════════════════════════════════════════════════════════════════
+
+    - name: Pull container images
+      ansible.builtin.command:
+        cmd: "podman pull {{ item.image }}"
+      loop: "{{ _all_containers }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: _pull_results
+      changed_when: false
+      failed_when: false
+
+    - name: Build pull status
+      ansible.builtin.set_fact:
+        _pulled: "{{ _pulled | default([]) + [item.item] }}"
+      loop: "{{ _pull_results.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+      when: item.rc == 0
+
+    - name: Display pull failures
+      when: (_pulled | default([]) | length) < (_all_containers | length)
+      ansible.builtin.pause:
+        seconds: 0
+        prompt: |
+
+          WARNING — failed to pull:
+          {% for r in _pull_results.results | default([]) %}
+          {% if r.rc != 0 %}
+            ✗ {{ r.item.name }} — {{ r.stderr | default('unknown error') | regex_replace('.*Error: ', '') }}
+          {% endif %}
+          {% endfor %}
+
+    - name: Fail if no containers were pulled
+      when: (_pulled | default([]) | length) == 0
+      ansible.builtin.fail:
+        msg: "No container images could be pulled. Check registry access and image references."
+
+    - name: Update validatable list to only pulled containers
+      ansible.builtin.set_fact:
+        _validatable: "{{ _validatable | selectattr('name', 'in', _pulled | map(attribute='name') | list) | list }}"
+
+    # ── Verify signatures ─────────────────────────────────────────────────
+
+    - name: Display verification header
+      when: _do_verify | bool
+      ansible.builtin.pause:
+        seconds: 0
+        prompt: |
+
+          ══════════════════════════════════════════════════════════════════════
+            Verifying Container Signatures
+          {% if _pub_file_exists | bool %}
+            Methods: key-based ({{ config.cosign.pub_file }}), keyless fallback
+          {% else %}
+            Method: keyless (no public key found at {{ config.cosign.pub_file }})
+          {% endif %}
+          ══════════════════════════════════════════════════════════════════════
+
+    - name: Display verification skipped
+      when: not (_do_verify | bool) and (_validatable | length > 0)
+      ansible.builtin.pause:
+        seconds: 0
+        prompt: |
+
+          ══════════════════════════════════════════════════════════════════════
+            Signature Verification: SKIPPED (skip_verify=true)
+          ══════════════════════════════════════════════════════════════════════
+
+    - name: Verify container signature
+      when: _do_verify | bool
+      ansible.builtin.shell:
+        cmd: |
+          {% if _pub_file_exists | bool %}
+          if cosign verify --key '{{ _cosign_pub_file }}' '{{ item.image }}' >/dev/null 2>&1; then
+            echo "key"
+            exit 0
+          fi
+          {% endif %}
+          if cosign verify \
+            {{ _keyless_identity_arg }} \
+            {{ _keyless_issuer_arg }} \
+            '{{ item.image }}' >/dev/null 2>&1; then
+            echo "keyless"
+            exit 0
+          fi
+          echo "FAILED"
+          exit 1
+      loop: "{{ _validatable }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: _verify_sig
+      changed_when: false
+      failed_when: false
+
+    - name: Build verification results
+      when: _do_verify | bool
+      ansible.builtin.set_fact:
+        _verify_results: "{{ _verify_results | default([]) + [_entry] }}"
+      vars:
+        _entry:
+          name: "{{ item.item.name }}"
+          image: "{{ item.item.image }}"
+          method: "{{ item.stdout | default('SKIPPED') | trim }}"
+          status: "{{ 'PASS' if item.rc | default(1) | int == 0 else 'FAIL' }}"
+      loop: "{{ _verify_sig.results | default([]) }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: Display signature verification results
+      when: _do_verify | bool
+      ansible.builtin.pause:
+        seconds: 0
+        prompt: |
+          {% for r in _verify_results | default([]) %}
+            {{ '✓' if r.status == 'PASS' else '✗' }} {{ r.name }} — {{ r.method }}
+          {% endfor %}
+
+    - name: Fail if any signature verification failed
+      when: >-
+        _do_verify | bool and
+        (_verify_results | default([]) | selectattr('status', 'eq', 'FAIL') | list | length > 0)
+      ansible.builtin.fail:
+        msg: >-
+          Signature verification FAILED for:
+          {{ _verify_results | selectattr('status', 'eq', 'FAIL') | map(attribute='name') | join(', ') }}.
+          Images have NOT been tagged locally. Use -e skip_verify=true to bypass.
+
+    # ── Verify attestations ───────────────────────────────────────────────
+
+    - name: Verify SBOM attestation
+      when: _do_verify | bool and (config.cosign.verify_attestations | default(true) | bool)
+      ansible.builtin.shell:
+        cmd: |
+          {% if _pub_file_exists | bool %}
+          if cosign verify-attestation --key '{{ _cosign_pub_file }}' --type spdxjson '{{ item.image }}' >/dev/null 2>&1; then
+            exit 0
+          fi
+          {% endif %}
+          cosign verify-attestation \
+            {{ _keyless_identity_arg }} \
+            {{ _keyless_issuer_arg }} \
+            --type spdxjson '{{ item.image }}' >/dev/null 2>&1
+      loop: "{{ _validatable }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: _verify_sbom
+      changed_when: false
+      failed_when: false
+
+    - name: Verify vulnerability attestation
+      when: _do_verify | bool and (config.cosign.verify_attestations | default(true) | bool)
+      ansible.builtin.shell:
+        cmd: |
+          {% if _pub_file_exists | bool %}
+          if cosign verify-attestation --key '{{ _cosign_pub_file }}' --type vuln '{{ item.image }}' >/dev/null 2>&1; then
+            exit 0
+          fi
+          {% endif %}
+          cosign verify-attestation \
+            {{ _keyless_identity_arg }} \
+            {{ _keyless_issuer_arg }} \
+            --type vuln '{{ item.image }}' >/dev/null 2>&1
+      loop: "{{ _validatable }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: _verify_vuln
+      changed_when: false
+      failed_when: false
+
+    - name: Build attestation results
+      when: _do_verify | bool and (config.cosign.verify_attestations | default(true) | bool)
+      ansible.builtin.set_fact:
+        _attest_results: "{{ _attest_results | default([]) + [_entry] }}"
+      vars:
+        _entry:
+          name: "{{ item.name }}"
+          sbom: "{{ 'PASS' if (_verify_sbom.results[_idx].rc | default(1) | int == 0) else 'MISSING' }}"
+          vuln: "{{ 'PASS' if (_verify_vuln.results[_idx].rc | default(1) | int == 0) else 'MISSING' }}"
+      loop: "{{ _validatable }}"
+      loop_control:
+        label: "{{ item.name }}"
+        index_var: _idx
+
+    - name: Display attestation results
+      when: _do_verify | bool and (config.cosign.verify_attestations | default(true) | bool)
+      ansible.builtin.pause:
+        seconds: 0
+        prompt: |
+
+          Attestations:
+          {% for r in _attest_results | default([]) %}
+            {{ r.name }} — SBOM: {{ r.sbom }} | Vuln: {{ r.vuln }}
+          {% endfor %}
+
+    # ── Tag containers locally ────────────────────────────────────────────
+
+    - name: Tag container images
+      ansible.builtin.command:
+        cmd: "podman tag {{ item.image }} {{ item.local_tag }}"
+      loop: "{{ _pulled | default([]) }}"
+      loop_control:
+        label: "{{ item.name }}"
+      changed_when: false
+
+    # ── Report ────────────────────────────────────────────────────────────
+
+    - name: Display final summary
+      ansible.builtin.pause:
+        seconds: 0
+        prompt: |
+
+          ══════════════════════════════════════════════════════════════════════
+            Container Update Summary — {{ _timestamp }}
+          ══════════════════════════════════════════════════════════════════════
+          {% set pulled_names = _pulled | default([]) | map(attribute='name') | list %}
+          {% for c in _all_containers %}
+          {% set vr = (_verify_results | default([]) | selectattr('name', 'eq', c.name) | first | default({})) %}
+          {% set ar = (_attest_results | default([]) | selectattr('name', 'eq', c.name) | first | default({})) %}
+            {{ c.name }}
+              Image:    {{ c.image }}
+          {% if c.name not in pulled_names %}
+              Pull:     FAILED
+          {% else %}
+              Tagged:   {{ c.local_tag }}
+          {% if c.validate | bool %}
+          {% if not (_do_verify | bool) %}
+              Verify:   SKIPPED
+          {% else %}
+              Verify:   {{ vr.method | default('N/A') }}
+          {% if ar.sbom is defined %}
+              SBOM:     {{ ar.sbom }}
+              Vuln:     {{ ar.vuln }}
+          {% endif %}
+          {% endif %}
+          {% else %}
+              Verify:   N/A (not signed)
+          {% endif %}
+          {% endif %}
+
+          {% endfor %}
+          ══════════════════════════════════════════════════════════════════════
+
+    - name: Write validation report
+      ansible.builtin.copy:
+        dest: "{{ _report_path }}/validation-report.txt"
+        owner: "{{ run_user }}"
+        group: "{{ run_user }}"
+        mode: "0644"
+        content: |
+          Container Validation Report — {{ _timestamp }}
+          ══════════════════════════════════════════════════════════════════════
+          {% set pulled_names = _pulled | default([]) | map(attribute='name') | list %}
+          {% for c in _all_containers %}
+          {% set vr = (_verify_results | default([]) | selectattr('name', 'eq', c.name) | first | default({})) %}
+          {% set ar = (_attest_results | default([]) | selectattr('name', 'eq', c.name) | first | default({})) %}
+          {{ c.name }}
+            Image:    {{ c.image }}
+          {% if c.name not in pulled_names %}
+            Pull:     FAILED
+          {% else %}
+            Tagged:   {{ c.local_tag }}
+          {% if c.validate | bool %}
+          {% if not (_do_verify | bool) %}
+            Verify:   SKIPPED
+          {% else %}
+            Verify:   {{ vr.method | default('N/A') }}
+          {% if ar.sbom is defined %}
+            SBOM:     {{ ar.sbom }}
+            Vuln:     {{ ar.vuln }}
+          {% endif %}
+          {% endif %}
+          {% else %}
+            Verify:   N/A (not signed)
+          {% endif %}
+          {% endif %}
+
+          {% endfor %}
+          ══════════════════════════════════════════════════════════════════════
+
+    - name: Write validation data as JSON
+      ansible.builtin.copy:
+        dest: "{{ _report_path }}/validation-data.json"
+        owner: "{{ run_user }}"
+        group: "{{ run_user }}"
+        mode: "0644"
+        content: "{{ _report_json | to_nice_json }}"
+      vars:
+        _report_json:
+          timestamp: "{{ _timestamp }}"
+          skip_verify: "{{ skip_verify | bool }}"
+          containers: "{{ _all_containers }}"
+          verification: "{{ _verify_results | default([]) }}"
+          attestations: "{{ _attest_results | default([]) }}"
+
+    - name: Report saved
+      ansible.builtin.pause:
+        seconds: 0
+        prompt: |
+
+          Report saved to: {{ _report_path }}/
+          All containers refreshed!
