@@ -16,7 +16,7 @@
 - name: Validate and update RHIS containers
   hosts: localhost
   connection: local
-  gather_facts: false
+  gather_facts: true
 
   vars:
     config_file: "{{ playbook_dir }}/validate_containers_config.yml"
@@ -65,12 +65,47 @@
       changed_when: false
       failed_when: false
 
-    - name: Fail if cosign not available
+    - name: Install cosign if not available
       when: _do_verify | bool and (_cosign_check.rc | default(1) != 0)
-      ansible.builtin.fail:
-        msg: >-
-          cosign is not installed or not in PATH. Install cosign to verify
-          container signatures, or use -e skip_verify=true to bypass.
+      block:
+        - name: Set platform architecture
+          ansible.builtin.set_fact:
+            _arch_suffix: "{{ 'amd64' if ansible_architecture == 'x86_64' else ansible_architecture }}"
+            _cosign_target: "{{ config.cosign.version }}"
+            _cosign_install_dir: "{{ config.cosign.install_dir | default('/usr/local/bin') }}"
+
+        - name: Display cosign install notice
+          ansible.builtin.pause:
+            seconds: 0
+            prompt: |
+
+              cosign not found — installing v{{ _cosign_target }} from GitHub
+
+        - name: Download cosign binary
+          ansible.builtin.get_url:
+            url: >-
+              https://github.com/{{ config.cosign.github_repo }}/releases/download/v{{ _cosign_target }}/cosign-linux-{{ _arch_suffix }}
+            dest: "/tmp/cosign-{{ _cosign_target }}"
+            mode: "0755"
+
+        - name: Install cosign binary
+          ansible.builtin.copy:
+            src: "/tmp/cosign-{{ _cosign_target }}"
+            dest: "{{ _cosign_install_dir }}/cosign"
+            mode: "0755"
+            remote_src: true
+          become: true
+
+        - name: Clean up cosign download
+          ansible.builtin.file:
+            path: "/tmp/cosign-{{ _cosign_target }}"
+            state: absent
+
+        - name: Verify cosign installation
+          ansible.builtin.command:
+            cmd: cosign version
+          register: _cosign_verify
+          changed_when: false
 
     - name: Check cosign public key exists
       when: _do_verify | bool

@@ -26,6 +26,9 @@ containers:
     local_tag: "localhost/rhis-builder-ui:latest"
 
 cosign:
+  version: "3.1.3"
+  github_repo: "sigstore/cosign"
+  install_dir: "/usr/local/bin"
   pub_file: "../rhis-provisioner-container/cosign.pub"
   # For keyless verification: certificate identity and OIDC issuer.
   # Leave empty to use regexp wildcard matching (accepts any signer).
