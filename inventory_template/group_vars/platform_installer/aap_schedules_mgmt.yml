@@ -17,7 +17,11 @@ aap_schedules:
     description: "Refresh the Automation Hub token daily to prevent 30-day inactivity expiry"
     unified_job_template: "MgmtRefreshAutomationHubToken"
     organization: "Default"
-    rrule: !unsafe "{{ query('ansible.controller.schedule_rrule', 'day', start_date=ansible_date_time.date ~ ' 06:00:00', every=1, timezone='UTC') }}"
+    # Hardcoded rrule: the schedule_rrule lookup plugin requires ansible_date_time
+    # which is unavailable at variable load time in group_vars. For a daily recurring
+    # schedule with no end date, the start date is cosmetic — the schedule runs every
+    # day regardless of when it began.
+    rrule: "DTSTART:20260101T060000Z RRULE:FREQ=DAILY;INTERVAL=1"
     enabled: true
 
 ...
