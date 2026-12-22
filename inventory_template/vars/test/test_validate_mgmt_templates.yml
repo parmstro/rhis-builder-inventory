@@ -6,7 +6,7 @@
 # This file provides literal test values for variables referenced in:
 #   - aap_templates_mgmt_jobs.yml (aap_job_templates_mgmt)
 #   - aap_schedules_mgmt.yml (aap_schedules)
-#   - aap_eda_configuration.yml (eda_credentials, eda_projects, eda_activations)
+#   - aap_eda_configuration.yml (eda_credentials, eda_projects, eda_rulebook_activations)
 #
 # Verify:
 #   1. ansible-lint on each variable file passes

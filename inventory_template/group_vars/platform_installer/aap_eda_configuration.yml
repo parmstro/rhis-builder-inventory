@@ -16,7 +16,7 @@ eda_projects:
     scm_branch: "main"
 
 # EDA Rulebook Activations
-eda_activations:
+eda_rulebook_activations:
   - name: "ErrataThresholdOnRepoSync"
     description: "Evaluate errata thresholds when Satellite completes a repository sync"
     project: "rhis-builder-day-2-ops"
