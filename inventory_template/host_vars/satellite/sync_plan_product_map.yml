@@ -36,11 +36,11 @@ product_plans:
     organization: "{{ satellite_organization }}"
 
   - name: "Red Hat CodeReady Linux Builder for ARM 64"
-    plan: "nightly_third_party"
+    plan: "nightly_os"
     organization: "{{ satellite_organization }}"
 
   - name: "Red Hat CodeReady Linux Builder for x86_64"
-    plan: "nightly_third_party"
+    plan: "nightly_os"
     organization: "{{ satellite_organization }}"
 
   # - name: "Red Hat Enterprise Linux High Availability for x86_64"
