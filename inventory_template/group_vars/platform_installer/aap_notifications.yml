@@ -2,13 +2,13 @@
 
 aap_notifications:
   - name: "SlackMsg"
-    descritpion: "Slack Notifier"
+    description: "Slack Notifier"
     organization: "Default"
     state: present
     validate_certs: true
     notification_type: "slack"
     notification_configuration:
-      targets:
+      channels:
         - "#rhis-notify"
       token: "{{ redhatgca_notify_slack_token_vault }}"
 
